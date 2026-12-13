@@ -372,14 +372,7 @@ function craftTris(legsOut){
     disc(T,0.022,-0.659,12,[0.02,0.02,0.026],[bx,-1.6,bz],bx,bz);
   }
   // ---------- 弹体（一整根黑筒） ----------
-  tube(T,R,-0.545,R,-0.30,NBODY,COL_HULL);
-  tube(T,R,-0.30,R,0.02,NBODY,COL_HULL2);
-  tube(T,R,0.02,R,0.30,NBODY,COL_HULL);
-  tube(T,R,0.30,R,0.50,NBODY,COL_HULL2);
-  // 环向结构缝
-  tube(T,R*1.006,-0.302,R*1.006,-0.292,NBODY,COL_SEAM);
-  tube(T,R*1.006,0.018,R*1.006,0.028,NBODY,COL_SEAM);
-  tube(T,R*1.006,0.298,R*1.006,0.308,NBODY,COL_SEAM);
+  tube(T,R,-0.545,R,0.50,NBODY,COL_HULL);
   // 电缆整流罩：一条贴着实心体的细凸筋
   beam(T,[Math.cos(0.42)*(R+0.004),-0.50,Math.sin(0.42)*(R+0.004)], [Math.cos(0.42)*(R+0.004),0.46,Math.sin(0.42)*(R+0.004)],
        [Math.cos(0.42),0,Math.sin(0.42)],0.020,0.009,COL_DARK);
