@@ -338,78 +338,74 @@ function beam(T,a0,a1,nrm,w,th,col){
   const ref=V.mul(V.add(a0,a1),0.5);
   for(const f of F){put(T,P[f[0]],P[f[1]],P[f[2]],col,ref);put(T,P[f[0]],P[f[2]],P[f[3]],col,ref);}
 }
-const R_BODY=0.105, NBODY=14;
+const R_BODY=0.105, NBODY=16;
+// 中子号的配色：几乎全黑，只有结构缝和喷管有一点金属灰
+const COL_HULL=[0.255,0.262,0.282], COL_HULL2=[0.220,0.228,0.248],
+      COL_DARK=[0.150,0.156,0.172], COL_SEAM=[0.40,0.41,0.44],
+      COL_METAL=[0.55,0.565,0.59], COL_NOZ=[0.34,0.35,0.38];
+
+// 把 (r,y) 平面上的多边形按方位角 ang 挤出一片薄翼（用于翼片/头翼）
+function blade(T,ang,pts,thick,col){
+  const cr=Math.cos(ang), sr=Math.sin(ang);
+  const at=(p,o)=>[cr*p[0]-sr*o, p[1], sr*p[0]+cr*o];   // o 沿切向偏移
+  const front=pts.map(p=>at(p, thick/2)), back=pts.map(p=>at(p,-thick/2));
+  let cx=0,cy=0; for(const p of pts){cx+=p[0];cy+=p[1];} cx/=pts.length; cy/=pts.length;
+  const cen=at([cx,cy],0), outA=at([cx,cy],1), outB=at([cx,cy],-1);
+  for(let i=0;i<pts.length;i++){
+    const j=(i+1)%pts.length;
+    put(T,cen,front[i],front[j],col,outB);   // 朝外那面
+    put(T,cen,back[i],back[j],col,outA);     // 朝内那面
+    put(T,front[i],front[j],back[j],col,cen); // 侧边
+    put(T,front[i],back[j],back[i],col,cen);
+  }
+}
+
 function craftTris(legsOut){
-  const T=[],C=COL,R=R_BODY;
-  // ---------- 发动机段：9 台阿基米德（中心 1 + 环 8） ----------
-  disc(T,R,-0.52,18,C.dark,[0,-1.52,0]);           // 底部防热盘（朝下）
+  const T=[], R=R_BODY;
+  // ---------- 9 台阿基米德发动机（中心 1 + 环 8） ----------
+  disc(T,R,-0.545,18,COL_DARK,[0,-1.6,0]);
   const bells=[[0,0]];
   for(let i=0;i<8;i++){const a=i/8*Math.PI*2+0.2;bells.push([Math.cos(a)*0.058,Math.sin(a)*0.058]);}
   for(const b of bells){
-    const bx=b[0],bz=b[1],yEx=-0.665,yTh=-0.545;
-    tube(T,0.030,yEx,0.012,yTh,12,C.noz,0,bx,bz);  // 喷管外壁（向下扩张）
-    disc(T,0.021,yEx+0.006,12,C.black,[bx,yEx-1,bz],bx,bz); // 喷口内的黑洞
+    const bx=b[0],bz=b[1];
+    tube(T,0.031,-0.665,0.013,-0.548,12,COL_NOZ,0,bx,bz);
+    disc(T,0.022,-0.659,12,[0.02,0.02,0.026],[bx,-1.6,bz],bx,bz);
   }
-  tube(T,R,-0.52,R,-0.445,NBODY,C.black);          // 发动机舱
-  tube(T,R,-0.445,R*0.998,-0.435,NBODY,C.steel);   // 舱段与贮箱之间的环
-  // ---------- 主贮箱 ----------
-  tube(T,R*0.998,-0.435,R*1.0,0.10,NBODY,C.white);
-  tube(T,R*1.004,0.10,R*1.004,0.125,NBODY,C.grey); // 环向焊缝
-  tube(T,R*1.002,0.125,R*1.0,0.205,NBODY,C.white);
-  tube(T,R*1.003,0.205,R*1.003,0.245,NBODY,C.dark); // 黑色标记带
-  tube(T,R*0.999,0.245,R*1.0,0.42,NBODY,C.white);
-  // ---------- 级间段 ----------
-  tube(T,R*1.012,0.42,R*1.012,0.535,NBODY,C.dark);
-  tube(T,R*1.016,0.535,R*1.016,0.548,NBODY,C.steel);
-  disc(T,R*1.012,0.548,18,C.dark,[0,1.548,0]);     // 顶部开口（二级在这里）
-  // ---------- 电缆整流罩（沿弹体的一条凸筋） ----------
-  {
-    const a=0.42,r=R+0.005;
-    beam(T,[Math.cos(a)*r,-0.44,Math.sin(a)*r],[Math.cos(a)*r,0.40,Math.sin(a)*r],
-         [Math.cos(a),0,Math.sin(a)],0.024,0.011,C.grey);
-  }
-  // ---------- 4 条着陆腿（45° 分布，和栅格舵错开） ----------
+  // ---------- 弹体（一整根黑筒） ----------
+  tube(T,R,-0.545,R,-0.30,NBODY,COL_HULL);
+  tube(T,R,-0.30,R,0.02,NBODY,COL_HULL2);
+  tube(T,R,0.02,R,0.30,NBODY,COL_HULL);
+  tube(T,R,0.30,R,0.50,NBODY,COL_HULL2);
+  // 环向结构缝
+  tube(T,R*1.006,-0.302,R*1.006,-0.292,NBODY,COL_SEAM);
+  tube(T,R*1.006,0.018,R*1.006,0.028,NBODY,COL_SEAM);
+  tube(T,R*1.006,0.298,R*1.006,0.308,NBODY,COL_SEAM);
+  // 电缆整流罩：一条贴着实心体的细凸筋
+  beam(T,[Math.cos(0.42)*(R+0.004),-0.50,Math.sin(0.42)*(R+0.004)], [Math.cos(0.42)*(R+0.004),0.46,Math.sin(0.42)*(R+0.004)],
+       [Math.cos(0.42),0,Math.sin(0.42)],0.020,0.009,COL_DARK);
+  // ---------- 尖锥头（ogive 折线逼近） ----------
+  const nose=[[R,0.50],[R*0.74,0.596],[R*0.50,0.672],[R*0.28,0.736],[R*0.10,0.786]];
+  for(let i=0;i<nose.length-1;i++) tube(T,nose[i][0],nose[i][1],nose[i+1][0],nose[i+1][1],NBODY,COL_HULL);
+  tube(T,R*0.10,0.786,0.0015,0.800,NBODY,COL_DARK);
+  // ---------- 头锥下的四片小翼（参考图上那对横向翼片） ----------
   for(let k=0;k<4;k++){
-    const a=Math.PI/4+k*Math.PI/2, cr=Math.cos(a), sr=Math.sin(a), nrm=[cr,0,sr];
-    const p0=[cr*0.098,-0.50,sr*0.098];
+    blade(T,k*Math.PI/2,[[R,0.500],[R+0.130,0.415],[R+0.130,0.345],[R,0.362]],0.016,COL_DARK);
+  }
+  // ---------- 四条长翼片（中子号用翼片不用栅格舵；这里同时当着陆腿） ----------
+  for(let k=0;k<4;k++){
+    const ang=Math.PI/4+k*Math.PI/2;
+    let pts=[[R,-0.556],[R+0.078,-0.536],[R+0.078,-0.210],[R+0.020,-0.050],[R,-0.082]];
     if(legsOut){
-      const p1=[cr*0.30,-0.735,sr*0.30];
-      beam(T,p0,p1,nrm,0.042,0.016,C.grey);
-      // 展开后的脚掌（平放）
-      beam(T,[p1[0]-cr*0.03,p1[1]-0.012,p1[2]-sr*0.03],
-             [p1[0]+cr*0.035,p1[1]-0.012,p1[2]+sr*0.035],nrm,0.078,0.020,C.dark);
-    }else{
-      const p1=[cr*0.113,0.02,sr*0.113];
-      beam(T,p0,p1,nrm,0.040,0.015,C.grey);
-      box(T,[p1[0],p1[1],p1[2]],[0.024,0.013,0.024],C.dark); // 收起的脚掌
+      const hr=R, hy=-0.556, a=0.30;   // 绕根部铰点向下外翻
+      pts=pts.map(([r,y])=>{const dx=r-hr,dy=y-hy;
+        return [hr+dx*Math.cos(a)+dy*Math.sin(a), hy-dx*Math.sin(a)+dy*Math.cos(a)];});
     }
+    blade(T,ang,pts,0.017,COL_DARK);
   }
-  // ---------- 4 片栅格舵（0/90/180/270） ----------
-  for(let k=0;k<4;k++){
-    const a=k*Math.PI/2, cr=Math.cos(a), sr=Math.sin(a), nrm=[cr,0,sr];
-    const y0=0.292,y1=0.418,rIn=R+0.004,rOut=0.176;
-    const P=(r,y)=>[cr*r,y,sr*r];
-    // 外框：上下 + 外侧
-    beam(T,P(rIn,y0),P(rOut,y0),nrm,0.010,0.009,C.steel);
-    beam(T,P(rIn,y1),P(rOut,y1),nrm,0.010,0.009,C.steel);
-    beam(T,P(rOut,y0),P(rOut,y1),nrm,0.010,0.009,C.steel);
-    beam(T,P(rIn,y0),P(rIn,y1),nrm,0.010,0.009,C.steel);
-    // 内部格栅
-    for(let i=1;i<=3;i++){
-      const r=rIn+(rOut-rIn)*i/4;
-      beam(T,P(r,y0),P(r,y1),nrm,0.0045,0.006,C.dark);
-    }
-    for(let i=1;i<=3;i++){
-      const y=y0+(y1-y0)*i/4;
-      beam(T,P(rIn,y),P(rOut,y),nrm,0.0045,0.006,C.dark);
-    }
-    // 舵根整流罩
-    box(T,[cr*(R+0.006),0.355,sr*(R+0.006)],[0.010,0.060,0.010],C.dark);
-  }
-  // ---------- 顶部姿态控制小喷口 ----------
+  // ---------- 级间/顶部的小姿控喷口 ----------
   for(let k=0;k<4;k++){
     const a=Math.PI/4+k*Math.PI/2;
-    box(T,[Math.cos(a)*(R*1.06),0.47,Math.sin(a)*(R*1.06)],[0.012,0.014,0.012],C.steel);
+    box(T,[Math.cos(a)*(R*1.05),0.455,Math.sin(a)*(R*1.05)],[0.011,0.013,0.011],COL_METAL);
   }
   return T;
 }
@@ -550,9 +546,9 @@ function draw(){
   }
 
   // ---- 机体 ----
-  // 机体缩放：近景按真实尺寸（一级约 45 m），拉远才按距离放大当"标记"用。
+  // 机体缩放：近景按真实尺寸（约 44 m），拉远才按距离放大当"标记"用。
   // 原来是 sc=cam.dist*0.075，屏幕尺寸恒定 —— 放大缩小时模型一点不变，像贴上去的。
-  const CRAFT_LEN=36.0;   // 模型本体跨度 1.24 个单位 → 实长 ≈ 45 m
+  const CRAFT_LEN=30.0;   // 模型本体跨度 1.465 个单位 → 实长 ≈ 44 m（中子号一级）
   const sc=Math.max(CRAFT_LEN, cam.dist*0.050);
   const triList=[];
   const toWorld=(v)=>[
@@ -587,7 +583,7 @@ function draw(){
   for(const t of triList){
     const a=project(t.a,W,H),b=project(t.b,W,H),c=project(t.c,W,H);
     if(!a||!b||!c)continue;
-    const sh=0.52+0.50*Math.max(0,V.dot(t.n,LIGHT));
+    const sh=0.56+0.54*Math.max(0,V.dot(t.n,LIGHT));
     out.push({z:(a.z+b.z+c.z)/3,
       s:[a,b,c],
       col:'rgb('+Math.round(t.col[0]*255*sh)+','+Math.round(t.col[1]*255*sh)+','+Math.round(t.col[2]*255*sh)+')'});
