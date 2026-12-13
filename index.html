@@ -384,17 +384,6 @@ function craftTris(legsOut){
   for(let k=0;k<4;k++){
     blade(T,k*Math.PI/2,[[R,0.500],[R+0.130,0.415],[R+0.130,0.345],[R,0.362]],0.016,COL_DARK);
   }
-  // ---------- 四条长翼片（中子号用翼片不用栅格舵；这里同时当着陆腿） ----------
-  for(let k=0;k<4;k++){
-    const ang=Math.PI/4+k*Math.PI/2;
-    let pts=[[R,-0.556],[R+0.078,-0.536],[R+0.078,-0.210],[R+0.020,-0.050],[R,-0.082]];
-    if(legsOut){
-      const hr=R, hy=-0.556, a=0.30;   // 绕根部铰点向下外翻
-      pts=pts.map(([r,y])=>{const dx=r-hr,dy=y-hy;
-        return [hr+dx*Math.cos(a)+dy*Math.sin(a), hy-dx*Math.sin(a)+dy*Math.cos(a)];});
-    }
-    blade(T,ang,pts,0.017,COL_DARK);
-  }
   // ---------- 级间/顶部的小姿控喷口 ----------
   for(let k=0;k<4;k++){
     const a=Math.PI/4+k*Math.PI/2;
